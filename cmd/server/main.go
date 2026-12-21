@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
@@ -33,7 +34,7 @@ func main() {
 
 	select {
 	case err := <-serverErrors:
-		if err != nil {
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatal(err)
 		}
 
@@ -45,9 +46,11 @@ func main() {
 	defer cancel()
 	err := s.Shutdown(shutdownCtx)
 	if err != nil {
+		log.Printf("Shutdown Error: %v", err)
 		if closeErr := s.Close(); closeErr != nil {
 			log.Printf("Failed to close server: %v", closeErr)
 		}
 		os.Exit(1)
 	}
+	log.Println("Server shut down successfully")
 }
